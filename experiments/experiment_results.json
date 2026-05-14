@@ -1,0 +1,376 @@
+[
+  {
+    "name": "E1_linear_q5_m4",
+    "q": 5,
+    "m": 4,
+    "support_size": 625,
+    "ccc": true,
+    "error_rate": 0.0,
+    "color_entropy_bits": [
+      2.3219,
+      2.3219,
+      2.3219,
+      2.3219
+    ],
+    "edges_per_graph": [
+      10,
+      10,
+      10,
+      10
+    ],
+    "source_color_maps": [
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      }
+    ],
+    "sum_rate_lower_bound_bits": 9.2877,
+    "note": "Baseline dense linear objective."
+  },
+  {
+    "name": "E2_product_q5_m4",
+    "q": 5,
+    "m": 4,
+    "support_size": 625,
+    "ccc": true,
+    "error_rate": 0.0,
+    "color_entropy_bits": [
+      2.3219,
+      2.3219,
+      2.3219,
+      2.3219
+    ],
+    "edges_per_graph": [
+      10,
+      10,
+      10,
+      10
+    ],
+    "source_color_maps": [
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      }
+    ],
+    "sum_rate_lower_bound_bits": 9.2877,
+    "note": "Dense multiplicative objective."
+  },
+  {
+    "name": "E3_poly_source_beta_q5_m4",
+    "q": 5,
+    "m": 4,
+    "support_size": 625,
+    "ccc": true,
+    "error_rate": 0.0,
+    "color_entropy_bits": [
+      2.3219,
+      2.3219,
+      2.3219,
+      2.3219
+    ],
+    "edges_per_graph": [
+      10,
+      10,
+      10,
+      10
+    ],
+    "source_color_maps": [
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      }
+    ],
+    "sum_rate_lower_bound_bits": 9.2877,
+    "note": "Polynomial with source-level betas (len=M)."
+  },
+  {
+    "name": "E4_poly_jmax_beta_power_q5_m4",
+    "q": 5,
+    "m": 4,
+    "support_size": 625,
+    "ccc": true,
+    "error_rate": 0.0,
+    "color_entropy_bits": [
+      2.3219,
+      2.3219,
+      2.3219,
+      1.5219
+    ],
+    "edges_per_graph": [
+      10,
+      10,
+      10,
+      8
+    ],
+    "source_color_maps": [
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 2,
+        "4": 1
+      }
+    ],
+    "sum_rate_lower_bound_bits": 8.4877,
+    "note": "Polynomial with term-level betas and nontrivial powers."
+  },
+  {
+    "name": "E5_poly_sparse_subset_q5_m4",
+    "q": 5,
+    "m": 4,
+    "support_size": 625,
+    "ccc": true,
+    "error_rate": 0.0,
+    "color_entropy_bits": [
+      2.3219,
+      1.5219,
+      0.0,
+      0.0
+    ],
+    "edges_per_graph": [
+      10,
+      8,
+      0,
+      0
+    ],
+    "source_color_maps": [
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 2,
+        "4": 1
+      },
+      {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0
+      },
+      {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0
+      }
+    ],
+    "sum_rate_lower_bound_bits": 3.8439,
+    "note": "Sparse polynomial uses only X1,X2; X3,X4 expected compressible."
+  },
+  {
+    "name": "E6_linear_q3_m3",
+    "q": 3,
+    "m": 3,
+    "support_size": 27,
+    "ccc": true,
+    "error_rate": 0.0,
+    "color_entropy_bits": [
+      1.585,
+      1.585,
+      1.585
+    ],
+    "edges_per_graph": [
+      3,
+      3,
+      3
+    ],
+    "source_color_maps": [
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2
+      },
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2
+      },
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2
+      }
+    ],
+    "sum_rate_lower_bound_bits": 4.7549,
+    "note": "Smaller field baseline."
+  },
+  {
+    "name": "E7_product_q7_m3",
+    "q": 7,
+    "m": 3,
+    "support_size": 343,
+    "ccc": true,
+    "error_rate": 0.0,
+    "color_entropy_bits": [
+      2.8074,
+      2.8074,
+      2.8074
+    ],
+    "edges_per_graph": [
+      21,
+      21,
+      21
+    ],
+    "source_color_maps": [
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5,
+        "6": 6
+      },
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5,
+        "6": 6
+      },
+      {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5,
+        "6": 6
+      }
+    ],
+    "sum_rate_lower_bound_bits": 8.4221,
+    "note": "Larger field baseline."
+  },
+  {
+    "name": "E8_ccc_failure_manual",
+    "q": 2,
+    "m": 2,
+    "support_size": 2,
+    "ccc": false,
+    "error_rate": null,
+    "color_entropy_bits": [
+      0.0,
+      0.0
+    ],
+    "edges_per_graph": [
+      0,
+      0
+    ],
+    "source_color_maps": [
+      {
+        "0": 0,
+        "1": 0
+      },
+      {
+        "0": 0,
+        "1": 0
+      }
+    ],
+    "sum_rate_lower_bound_bits": null,
+    "note": "Deliberate disconnected-class ambiguity case."
+  }
+]

@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "network-functional-compression"
+version = "0.1.0"
+description = "Practical implementation of characteristic-graph-based network functional compression ideas."
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+include = ["network_functional_compression*"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.3",
+]
