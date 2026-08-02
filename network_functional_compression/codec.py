@@ -25,6 +25,49 @@ class FunctionalCodec:
     def compute(self, point: Tuple[Hashable, ...]) -> Hashable:
         return self.decode(self.encode(point))
 
+    def encode_sequence(
+        self,
+        source_blocks: Sequence[Sequence[Hashable]],
+    ) -> Tuple[Tuple[int, ...], ...]:
+        """Encode source-wise length-n blocks into source-wise color blocks."""
+        if len(source_blocks) != len(self.colorings):
+            raise ValueError(f"Expected {len(self.colorings)} source blocks.")
+        blocklengths = {len(block) for block in source_blocks}
+        if len(blocklengths) != 1:
+            raise ValueError("All source blocks must have the same blocklength.")
+        return tuple(
+            tuple(self.colorings[source_index][symbol] for symbol in block)
+            for source_index, block in enumerate(source_blocks)
+        )
+
+    def decode_sequence(
+        self,
+        color_blocks: Sequence[Sequence[int]],
+    ) -> Tuple[Hashable, ...]:
+        """Decode source-wise color blocks into a block of function values."""
+        if len(color_blocks) != len(self.colorings):
+            raise ValueError(f"Expected {len(self.colorings)} color blocks.")
+        blocklengths = {len(block) for block in color_blocks}
+        if len(blocklengths) != 1:
+            raise ValueError("All color blocks must have the same blocklength.")
+        blocklength = next(iter(blocklengths))
+        return tuple(
+            self.decode(
+                tuple(
+                    color_blocks[source_index][t]
+                    for source_index in range(len(color_blocks))
+                )
+            )
+            for t in range(blocklength)
+        )
+
+    def compute_sequence(
+        self,
+        source_blocks: Sequence[Sequence[Hashable]],
+    ) -> Tuple[Hashable, ...]:
+        """Encode and decode a source block through the functional codec."""
+        return self.decode_sequence(self.encode_sequence(source_blocks))
+
     def color_partitions(self) -> Tuple[Dict[int, Tuple[Hashable, ...]], ...]:
         """Return per-source color classes.
 

@@ -1,0 +1,9 @@
+Visual QA
+
+- Rendered all 11 slides as PNG previews.
+- Rendered deck montage for full-deck scan.
+- Re-imported the final PPTX and confirmed it contains 11 slides.
+- Rendered slide 10 from the saved PPTX to verify the delivered file, not only the in-memory deck.
+- Confirmed slide 10 contains the expanded finite-block explanation: block, bin, ML decode, collision, and same-rate allocation result.
+- All slides use light backgrounds and editable native shapes/text.
+- Shape-drawn bars are intentionally used for slides 6 and 10 so exact callouts and labels remain editable in the explanatory layout.

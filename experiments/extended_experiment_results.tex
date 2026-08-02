@@ -1,0 +1,13 @@
+\begin{tabular}{llrrrrrrl}
+\toprule
+ID & Status & $q$ & $M$ & $|\mathrm{supp}|$ & $H(X)$ & $H(C)$ & Ratio & Notes \\
+\midrule
+X1\_dense\_linear & pass & 5 & 4 & 625 & 9.2877 & 9.2877 & 1.0000 & Dense linear function; no algebraic source merging. \\
+X2\_square\_1\_active & pass & 5 & 4 & 625 & 9.2877 & 1.5219 & 0.1639 & Only one squared source is relevant. \\
+X3\_square\_2\_active & pass & 5 & 4 & 625 & 9.2877 & 3.0439 & 0.3277 & Two relevant squared sources. \\
+X4\_square\_4\_active & pass & 5 & 4 & 625 & 9.2877 & 6.0877 & 0.6555 & All sources relevant, but signs merge under squaring. \\
+X5\_square\_skewed & pass & 5 & 4 & 625 & 7.0838 & 5.4838 & 0.7741 & Same square function with skewed independent sources. \\
+X6\_square\_q11\_exact & pass & 11 & 2 & 121 & 6.9189 & 5.1007 & 0.7372 & Exact coloring remains enabled at eleven vertices. \\
+X7\_square\_q13\_heuristic & pass & 13 & 2 & 169 & 7.4009 & 5.5547 & 0.7505 & Automatic switch to MIS heuristic above twelve vertices. \\
+\bottomrule
+\end{tabular}

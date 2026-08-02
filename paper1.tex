@@ -1,0 +1,798 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{hyperref}
+
+\title{A Practical Toolkit for Network Functional Compression over Finite Alphabets}
+\author{Haoyun}
+\date{\today}
+
+\newcommand{\Fq}{\mathbb{F}_q}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\E}{\mathcal{E}}
+\newcommand{\V}{\mathcal{V}}
+\newcommand{\CCC}{\mathrm{C.C.C.}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This work implements a finite-alphabet software pipeline for network functional
+compression, following the characteristic-graph viewpoint of Feizi and
+M\'edard.  Instead of reconstructing all distributed sources, the receiver
+only reconstructs a desired deterministic function.  The implemented system
+constructs source characteristic graphs, computes entropy-aware graph colorings,
+checks the coloring connectivity condition, builds a deterministic color-based
+decoder, evaluates single-letter Slepian-Wolf-style rate constraints, and now
+includes explicit finite-block graph powers plus a finite-block Slepian-Wolf
+binning decoder.  The
+target application is a whiteboard finite-field model with independent sources
+\(X_1,\ldots,X_M \in \Fq\) and linear, product, or polynomial functions.  The
+experiments show that dense linear and product functions often require identity
+colorings, while sparse polynomial objectives and algebraic symmetries can
+reduce the sum color entropy substantially.  For example, over \(\mathbb{F}_5\) with
+four uniform sources, a dense linear objective requires \(9.2877\) bits, while
+a single active squared source requires only \(1.5219\) bits.
+\end{abstract}
+
+\section{Introduction}
+
+Classical distributed compression aims to reconstruct source data.  Network
+functional compression changes the goal: source nodes transmit only enough
+information for a receiver to compute a function
+\[
+  f(X_1,\ldots,X_M).
+\]
+When \(f\) discards, merges, or symmetrizes source values, the encoders may
+send less than would be required for full source recovery.  The central problem
+is to determine which source symbols must remain distinguishable for correct
+function computation.
+
+The reference paper \emph{On Network Functional Compression} studies this
+question for tree networks and asymptotically lossless computation.  Its coding
+architecture is modular: first color characteristic graphs so confusable source
+symbols are separated; then compress the resulting color random variables using
+a distributed source coding method such as Slepian-Wolf coding.  This work
+implements the one-stage, single-letter version of that idea for finite
+alphabets.  It is not a full asymptotic block-code implementation, but it gives
+an executable way to construct the graphs, color them, verify decodability, and
+measure practical rate constraints.
+
+\section{Target Formulation}
+
+Figure~\ref{fig:target} summarizes the finite-field model considered in this
+work.  There are \(M\) distributed sources \(X_1,\ldots,X_M\), each taking
+values in \(\Fq\).  The sources are usually assumed independent and uniformly
+distributed.  The receiver wants a function of all sources, not the sources
+themselves.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/target_model.png}
+  \caption{Target model: distributed finite-field sources, the linear,
+  product, and polynomial function families, and the coloring pipeline that
+  transmits per-source colors so the receiver can infer \(f\) without
+  reconstructing the individual sources.}
+  \label{fig:target}
+\end{figure}
+
+The implemented function families are:
+\begin{align}
+  f_{\mathrm{lin}}(x_1,\ldots,x_M)
+    &= \sum_{i=1}^M \alpha_i x_i \pmod{q}, \\
+  f_{\mathrm{prod}}(x_1,\ldots,x_M)
+    &= \prod_{i=1}^M \beta_i x_i \pmod{q}, \\
+  f_{\mathrm{poly}}(x_1,\ldots,x_M)
+    &= \sum_{j=1}^{J_{\max}} \alpha_j
+       \prod_{i\in S_j} \beta_{j,i} x_i^{p_{j,i}} \pmod{q}.
+\end{align}
+The code performs arithmetic modulo \(q\).  When \(q\) is prime this is the
+finite field \(\Fq\); for composite \(q\) the implementation should be viewed
+as arithmetic over \(\mathbb{Z}_q\).
+
+\section{Theoretical Background}
+
+\subsection{Characteristic Graphs}
+
+For source \(X_i\), the characteristic graph \(G_{X_i}=(\V_i,\E_i)\) has one
+vertex for each source symbol.  Two symbols \(a,b\in \V_i\) are adjacent when
+there exists a common context \(x_{-i}\) for the other sources such that both
+joint events have positive probability and the function values differ:
+\[
+  (a,b)\in \E_i
+  \quad\Longleftrightarrow\quad
+  \exists x_{-i}:
+  p(a,x_{-i})p(b,x_{-i})>0
+  \ \mathrm{and}\ 
+  f(a,x_{-i})\ne f(b,x_{-i}).
+\]
+An edge therefore means that the encoder for \(X_i\) must not assign \(a\) and
+\(b\) the same message, because doing so could make the receiver confuse two
+different function values.
+
+\subsection{Minimum-Entropy Coloring}
+
+A valid coloring \(c_i:\V_i\to \{0,1,\ldots\}\) assigns different colors to
+adjacent vertices.  The color random variable is \(C_i=c_i(X_i)\).  Among valid
+colorings, functional compression prefers small entropy:
+\[
+  H(C_i)=-\sum_c P(C_i=c)\log_2 P(C_i=c).
+\]
+The reference theory connects graph entropy and chromatic entropy in the large
+blocklength limit.  This implementation uses a practical single-letter
+surrogate: exact branch-and-bound minimum-entropy coloring for small graphs and
+a repeated maximum-independent-set heuristic for larger graphs.  This is
+appropriate for experiments, but the heuristic is not guaranteed to be globally
+optimal for arbitrary graphs.
+
+\subsection{Coloring Connectivity Condition}
+
+For multiple sources, valid per-source colorings are not by themselves enough.
+The same joint color tuple \((c_1,\ldots,c_M)\) may correspond to several
+source tuples.  A decoder is well-defined only if all positive-probability
+source tuples with the same joint color tuple lead to the same function value.
+
+The implementation checks this through the coloring connectivity condition
+\(\CCC\).  Source tuples in the same joint color class are connected if one
+can move between them through positive-probability tuples while changing only
+one coordinate at a time.  A joint color class satisfies \(\CCC\) if it is
+connected, or if all disconnected components have the same function value.  If
+\(\CCC\) holds, the receiver can build a lookup table
+\[
+  g(C_1,\ldots,C_M)=f(X_1,\ldots,X_M)
+\]
+on the support of the induced color distribution.
+
+\subsection{Rate Constraints}
+
+The full Feizi-M\'edard theorem is asymptotic and uses graph entropy over graph
+powers and \(\epsilon\)-colorings.  This work implements the corresponding
+single-letter color-variable constraints.  For every nonempty subset
+\(S\subseteq \{1,\ldots,M\}\),
+\[
+  \sum_{i\in S} R_i \ge H(C_S\mid C_{S^c}).
+\]
+These constraints are used as the theoretical target rates for transmitting the
+selected colors.  The system also includes a finite-block binning
+Slepian-Wolf implementation for small supports; that implementation is an
+experimental realization of the modular coding idea rather than an asymptotic
+long-block code.
+
+\section{Implementation}
+
+The implementation follows the mathematical pipeline directly, but all objects
+are represented over finite supports.  A probability distribution is stored as
+an explicit table over source tuples, a coloring is stored as a map from source
+symbols to color labels, and each characteristic graph is stored through its
+vertex list and adjacency relation.  This design makes every intermediate
+object inspectable: one can see which symbols are confusable, which symbols are
+merged by a color, which joint color classes are valid, and which rate
+constraints are induced.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/pipeline_workflow.png}
+  \caption{End-to-end workflow used by the implementation.  The receiver never
+  reconstructs the full source vector unless the function forces it; it
+  reconstructs only the color information needed to infer \(f\).}
+  \label{fig:pipeline_visual}
+\end{figure}
+
+\subsection{Probability and Graph Representation}
+
+A joint PMF is represented as a mapping
+\[
+  (x_1,\ldots,x_M)\mapsto p(x_1,\ldots,x_M).
+\]
+Before any graph or entropy calculation, zero-probability entries are removed
+and the remaining probabilities are normalized.  This matters because
+characteristic graphs and the coloring connectivity condition are support-based:
+zero-probability contexts should not create artificial confusability.  Source
+alphabets are then inferred from positive-probability support points, and the
+marginal distribution of each source is obtained by projecting the joint PMF
+onto the corresponding coordinate.
+
+Each undirected graph stores its vertices in a fixed order and stores adjacency
+as sets of neighbors.  This gives fast edge checks, direct degree computation
+for coloring, and convenient induced subgraphs when the coloring heuristic
+removes already-colored vertices.
+
+\subsection{Characteristic Graph Construction}
+
+For a selected source \(X_i\), the implementation scans every
+positive-probability point \(x=(x_1,\ldots,x_M)\).  It removes coordinate
+\(i\) to form a context
+\[
+  x_{-i}=(x_1,\ldots,x_{i-1},x_{i+1},\ldots,x_M),
+\]
+then records the pair
+\[
+  x_i \mapsto f(x_1,\ldots,x_M)
+\]
+for that context.  After this pass, every context has a small table of source
+symbols and the function values they produce.  The algorithm then compares all
+symbol pairs within the same context.  If two symbols produce different
+function values under that context, an edge is added between them in
+\(G_{X_i}\).  Repeating this procedure for all source indices
+produces \((G_{X_1},\ldots,G_{X_M})\).
+
+This is a direct computational form of the confusability test:
+\[
+  (a,b)\in E_i
+  \quad \text{if some common } x_{-i} \text{ makes }
+  f(a,x_{-i})\ne f(b,x_{-i}).
+\]
+If no such context exists, the two symbols can share a color because the
+receiver never needs to distinguish them for computing \(f\).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.86\linewidth]{figures/characteristic_graph_square.png}
+  \caption{Characteristic graph for the square-residue example over
+  \(\mathbb{F}_5\).  Edges join symbols that must be distinguished; symbols
+  with the same square value form valid color classes.}
+  \label{fig:square_graph_visual}
+\end{figure}
+
+\subsection{Entropy-Aware Coloring}
+
+Two coloring methods are implemented.  Both return a vertex-to-color map and
+the entropy of the induced color random variable.
+
+For small graphs, the exact method uses branch and bound; by default the
+pipeline selects this exact method whenever a characteristic graph has at most
+twelve vertices and switches to the heuristic above that size.  The vertices are
+ordered by high degree and high probability, so constrained and important
+vertices are assigned first.  During search, the algorithm keeps:
+\begin{itemize}
+  \item a partial coloring,
+  \item the current color classes,
+  \item the probability mass of each color class.
+\end{itemize}
+At each vertex it tries to place the vertex into an existing non-conflicting
+color class, preferring larger-mass classes first, and also tries opening a new
+color.  A lower bound prunes the search: all remaining probability mass is
+optimistically placed into the currently largest color class, giving the best
+possible entropy decrease from the current state.  If that optimistic entropy
+cannot beat the best complete coloring found so far, the branch is discarded.
+
+For larger graphs, the heuristic method uses repeated weighted independent-set
+extraction.  It builds one color class at a time by choosing an independent set
+with large probability mass.  A greedy score
+\[
+  \frac{p(v)}{\deg(v)+1}
+\]
+favors high-probability vertices that do not block too many neighbors.  Random
+restarts (sixteen by default, under a fixed seed) add small jitter to explore
+multiple independent sets.  The selected
+independent set becomes one color class, those vertices are removed, and the
+process repeats until every vertex is colored.
+
+\subsection{Coloring Connectivity Condition}
+
+The connectivity test verifies whether the selected colorings define a valid
+decoder.  The algorithm groups every positive-probability source tuple by its
+joint color signature:
+\[
+  (x_1,\ldots,x_M)
+  \mapsto
+  (c_1(x_1),\ldots,c_M(x_M)).
+\]
+Each group is one joint coloring class.  For each class, the implementation
+constructs an implicit support graph whose vertices are source tuples in that
+class.  Two tuples are adjacent in this support graph when their Hamming
+distance is one, meaning they differ in exactly one source coordinate.  A
+breadth-first search computes connected components.
+
+Then each connected component is evaluated under \(f\).  The class passes
+\(\CCC\) if every component has a single function value and all disconnected
+components agree on that value.  Otherwise, the report records the failing
+color signature, the source tuples involved, the number of components, the
+component-level function values, and a human-readable reason.  This diagnostic
+object is useful because it explains not only that a coloring failed, but where
+the ambiguity occurred.
+
+\subsection{Functional Codec}
+
+Once the colorings pass the connectivity test, they are turned into a concrete
+encoder and decoder.  The encoder maps a source tuple to its color tuple:
+\[
+  (x_1,\ldots,x_M)\mapsto(c_1(x_1),\ldots,c_M(x_M)).
+\]
+The decoder is a lookup table from color tuples to function values.  During
+construction, the code iterates over all positive-probability source tuples,
+computes their color tuple and function value, and inserts the pair into the
+lookup table.  If the same color tuple ever maps to two different function
+values, construction raises an ambiguity error.  With \(\CCC\) enabled, the
+connectivity check runs before the table is built.
+
+The same construction supports block use.  Given source-wise blocks
+\[
+  (x_1^n,\ldots,x_M^n)
+\]
+the block encoder returns source-wise color blocks
+\[
+  (c_1^n,\ldots,c_M^n).
+\]
+The block decoder takes the recovered color blocks, forms one joint color tuple
+at each time index, and applies the lookup table to produce
+\[
+  (f(x_1[1],\ldots,x_M[1]),\ldots,f(x_1[n],\ldots,x_M[n])).
+\]
+
+\subsection{Rate Computation}
+
+The rate calculation first pushes the source distribution through the color
+maps:
+\[
+  p(c_1,\ldots,c_M)
+  =
+  \sum_{x:\, c_i(x_i)=c_i} p(x_1,\ldots,x_M).
+\]
+It then enumerates every nonempty subset
+\(S\subseteq\{1,\ldots,M\}\).  For each subset, the lower bound is computed as
+\[
+  H(C_S\mid C_{S^c})=H(C_1,\ldots,C_M)-H(C_{S^c})
+\]
+by marginalizing the color PMF and applying Shannon entropy in bits.
+
+\subsection{Finite-Field Function Layer}
+
+For the whiteboard finite-field model, the distribution generator enumerates
+the full Cartesian product \(\{0,\ldots,q-1\}^M\) and assigns probability
+\(q^{-M}\) to each point.  The implemented function families are:
+\begin{align}
+  f_{\mathrm{lin}}(x)&=\sum_i \alpha_i x_i \bmod q,\\
+  f_{\mathrm{prod}}(x)&=\prod_i \beta_i x_i \bmod q,\\
+  f_{\mathrm{poly}}(x)&=\sum_j \alpha_j
+  \prod_{i\in S_j}\beta_{j,i}x_i^{p_{j,i}}\bmod q.
+\end{align}
+Each polynomial term is specified by a coefficient, a support set, optional
+powers, and optional local scaling factors.  The implementation validates
+support indices, aligns powers with supports, normalizes coefficients modulo
+\(q\), and supports both source-level and term-level scaling factors.
+
+\subsection{Blocklength-\(n\) Graph Powers}
+
+The blocklength extension constructs the OR power \(G^n\).  Its vertices are
+all length-\(n\) sequences over the base graph vertices:
+\[
+  V(G^n)=V(G)^n.
+\]
+Two sequence vertices \(u^n\) and \(v^n\) are adjacent when at least one
+coordinate pair is adjacent in the base graph:
+\[
+  (u^n,v^n)\in E(G^n)
+  \quad\Longleftrightarrow\quad
+  \exists t,\ (u_t,v_t)\in E(G).
+\]
+This matches the graph-power definition used in the paper.  The implementation
+enumerates all sequence pairs, checks the base graph edge relation coordinate
+by coordinate, and adds the sequence-level edge when the OR condition holds.
+
+The same module builds IID sequence PMFs for one source and IID block joint
+PMFs for all sources.  A block joint key is source-wise:
+\[
+  ((x_1[1],\ldots,x_1[n]),\ldots,(x_M[1],\ldots,x_M[n])).
+\]
+Its probability is the product of the single-letter probabilities across time.
+A single-letter target function is lifted to blocklength \(n\) by evaluating
+\(f\) independently at each time index and returning the resulting
+length-\(n\) function-value block.
+
+\subsection{Finite-Block Slepian-Wolf Coding}
+
+The finite-block Slepian-Wolf component uses explicit binning and
+maximum-likelihood decoding over the finite block support.  It is intentionally
+small and transparent: the goal is to demonstrate the coding principle and to
+measure exact small-block error probabilities, not to provide a large-scale
+industrial channel-code implementation.
+
+For each source or color stream \(i\), the encoder maps every possible
+length-\(n\) sequence to a bin index:
+\[
+  b_i: \mathcal{C}_i^n \to \{0,\ldots,B_i-1\}.
+\]
+The bin count can be given directly or derived from a target rate by
+\[
+  B_i=\lceil 2^{nR_i}\rceil.
+\]
+Three binning strategies are supported.  Random binning assigns each sequence
+to a random bin using a fixed seed, balanced binning assigns ordered sequences
+round-robin to bins, and identity binning gives each sequence its own bin when
+enough bins are available.
+
+The decoder receives only the bin tuple
+\[
+  (b_1(c_1^n),\ldots,b_M(c_M^n)).
+\]
+It searches the positive-probability joint block PMF and keeps candidates whose
+source/color blocks match all received bins.  Among those candidates, it returns
+the maximum-probability block, with deterministic tie-breaking by representation.
+The exact block error probability is obtained by enumerating the same block PMF
+and summing the probability of blocks for which this maximum-likelihood decoder
+does not recover the original joint block.
+
+To connect this code to functional compression, the source PMF is first pushed
+through the selected colorings to obtain a joint PMF over colors.  The
+Slepian-Wolf binning code is then built for color sequences.  In a full run,
+source values are mapped to colors, color blocks are binned by the distributed
+encoders, the receiver decodes the color blocks, and the functional lookup table
+recovers the desired function block.
+
+\subsection{End-to-End Pipeline}
+
+The end-to-end single-letter workflow performs the following steps:
+\begin{enumerate}
+  \item build all characteristic graphs,
+  \item compute one coloring per source using the source marginal PMF,
+  \item check \(\CCC\),
+  \item build the functional codec when \(\CCC\) passes,
+  \item compute exact function error over the finite support,
+  \item compute all subset rate constraints.
+\end{enumerate}
+The output of this workflow stores the graphs, coloring results, color maps,
+connectivity report, decoder, exact error, and rate constraints.  This makes
+experiments reproducible because the intermediate mathematical objects can be
+inspected instead of only reporting a final success or failure flag.
+
+The end-to-end workflow is:
+\[
+  (p(x_1,\ldots,x_M),f)
+  \rightarrow
+  \{G_{X_i}\}_{i=1}^M
+  \rightarrow
+  \{c_i\}_{i=1}^M
+  \rightarrow
+  \CCC
+  \rightarrow
+  g(c_1,\ldots,c_M)
+  \rightarrow
+  \mathrm{SW\ bins}
+  \rightarrow
+  \{H(C_S\mid C_{S^c})\}.
+\]
+
+\section{Experiments}
+
+\subsection{Verification and Design}
+
+The implementation was verified with an automated test suite covering the core
+mathematical operations.  The tests check the parity example from the reference
+paper, detection of a deliberate coloring-connectivity failure, finite-field
+linear/product/polynomial function construction, block graph powers, IID block
+PMFs, block-lifted functions, finite-block Slepian-Wolf recovery, and the full
+path from color blocks to decoded function blocks.  All nine tests passed.
+
+The experiments were then expanded along three dimensions.  First, the
+single-letter functional-compression experiments vary the field size \(q\), the
+number of sources \(M\), the function family, the number of active variables,
+and the source distribution.  Second, graph-power experiments explicitly build
+\(G^n\) for \(n=1,2,3\) to show how the block graph grows and how the per-symbol
+color entropy behaves.  Third, finite-block Slepian-Wolf experiments vary the
+number of bins sent by two correlated binary sources to show how decoding error
+changes relative to the joint entropy bound.
+
+Throughout, the single-letter pipeline runs with its default coloring
+configuration: exact branch-and-bound minimum-entropy coloring for
+characteristic graphs with at most twelve vertices, and the MIS heuristic with
+sixteen random restarts under a fixed seed otherwise.  Every source alphabet in
+the functional sweep has at most seven symbols, so all per-source colorings
+reported there are exact; the heuristic path is exercised explicitly in the
+graph-power experiment at \(n=3\).  Each experiment family below is reported
+together with the exact settings that produced it.
+
+\subsection{Functional-Compression Sweep}
+
+Table~\ref{tab:functional_setup} fixes the exact configuration of every case in
+this sweep: the source distribution, the number of sources \(M\), the alphabet
+size \(q\), and the target function evaluated modulo \(q\) (with \(x_i\) the
+value of source \(X_i\)).  All sources are independent.  ``i.i.d. uniform'' means
+each \(X_i\) is uniform on \(\{0,\ldots,q-1\}\); the skewed row instead gives
+every source the same law \((0.60,0.10,0.10,0.10,0.10)\) over \(\mathbb{F}_5\);
+and the diagonal row places mass \(1/5\) on each tuple \((x,x)\), so the two
+sources are perfectly correlated.  In the sparse case the function uses only
+\(X_1,X_2\), so the remaining three sources \(X_3,X_4,X_5\) never appear in
+\(f\).
+
+\begin{table}[t]
+  \centering
+  \caption{Exact setting of every functional-compression case: source
+  distribution, number of sources \(M\), alphabet size \(q\), and target
+  function (all arithmetic modulo \(q\), with \(x_i\) the value of \(X_i\)).}
+  \label{tab:functional_setup}
+  \resizebox{\linewidth}{!}{
+  \begin{tabular}{llccl}
+    \toprule
+    Case & Source distribution & \(M\) & \(q\) & Target function \(f(x)\bmod q\) \\
+    \midrule
+    dense linear q3 & i.i.d. uniform & 3 & 3 & \(x_1+x_2+2x_3\) \\
+    dense linear q5 & i.i.d. uniform & 4 & 5 & \(x_1+2x_2+3x_3+4x_4\) \\
+    dense product q7 & i.i.d. uniform & 3 & 7 & \((2x_1)(3x_2)(5x_3)\) \\
+    sparse linear 2 of 5 & i.i.d. uniform & 5 & 5 & \(x_1+2x_2\) \\
+    square 1 of 4 & i.i.d. uniform & 4 & 5 & \(x_1^2\) \\
+    square 2 of 4 & i.i.d. uniform & 4 & 5 & \(x_1^2+2x_2^2\) \\
+    square 4 of 4 & i.i.d. uniform & 4 & 5 & \(x_1^2+2x_2^2+3x_3^2+4x_4^2\) \\
+    square q7 & i.i.d. uniform & 4 & 7 & \(x_1^2+2x_2^2+3x_3^2+4x_4^2\) \\
+    square skewed & i.i.d. \((0.6,0.1,0.1,0.1,0.1)\) & 4 & 5 & \(x_1^2+2x_2^2+3x_3^2+4x_4^2\) \\
+    mixed powers & i.i.d. uniform & 4 & 5 & \(x_1^2x_3^4+3x_2^3x_4^2+4x_1x_2^2x_3^3\) \\
+    correlated diagonal & diagonal \((X_1=X_2)\) & 2 & 5 & \(x_1\) \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+Table~\ref{tab:functional_sweep} then compares the full source entropy \(H(X)\)
+with the joint color entropy \(H(C)\).  The ratio \(H(C)/H(X)\) is a normalized
+measure of how much source uncertainty remains after graph coloring.  The
+``Colors'' column lists the number of color classes used by each source.  A
+valid row means that the coloring connectivity condition holds and exact
+function decoding has zero support error.
+
+\begin{table}[t]
+  \centering
+  \caption{Functional-compression sweep over dense, sparse, symmetric,
+  non-uniform, nonlinear, and correlated-support settings.}
+  \label{tab:functional_sweep}
+  \resizebox{\linewidth}{!}{
+  \begin{tabular}{lllrrrrrrl}
+    \toprule
+    Case & Family & Status & \(q\) & \(M\) & \(|\mathrm{supp}|\) & \(H(X)\) & \(H(C)\) & Ratio & Colors \\
+    \midrule
+    dense linear q3 & dense & valid & 3 & 3 & 27 & 4.7549 & 4.7549 & 1.0000 & 3/3/3 \\
+    dense linear q5 & dense & valid & 5 & 4 & 625 & 9.2877 & 9.2877 & 1.0000 & 5/5/5/5 \\
+    dense product q7 & dense & valid & 7 & 3 & 343 & 8.4221 & 8.4221 & 1.0000 & 7/7/7 \\
+    sparse linear 2 of 5 & sparse & valid & 5 & 5 & 3125 & 11.6096 & 4.6439 & 0.4000 & 5/5/1/1/1 \\
+    square 1 of 4 & symmetry & valid & 5 & 4 & 625 & 9.2877 & 1.5219 & 0.1639 & 3/1/1/1 \\
+    square 2 of 4 & symmetry & valid & 5 & 4 & 625 & 9.2877 & 3.0439 & 0.3277 & 3/3/1/1 \\
+    square 4 of 4 & symmetry & valid & 5 & 4 & 625 & 9.2877 & 6.0877 & 0.6555 & 3/3/3/3 \\
+    square q7 & symmetry & valid & 7 & 4 & 2401 & 11.2294 & 7.8008 & 0.6947 & 4/4/4/4 \\
+    square skewed & nonuniform & valid & 5 & 4 & 625 & 7.0838 & 5.4838 & 0.7741 & 3/3/3/3 \\
+    mixed powers & polynomial & valid & 5 & 4 & 625 & 9.2877 & 8.4877 & 0.9139 & 5/5/5/3 \\
+    correlated diagonal & ccc check & ccc-fail & 5 & 2 & 5 & 2.3219 & -- & -- & 1/1 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/compression_ratio_sweep.png}
+  \caption{Compression ratios from the functional-compression sweep.  Dense
+  functions require full source distinction, while sparse and symmetry-rich
+  functions allow much lower color entropy.}
+  \label{fig:compression_ratio_visual}
+\end{figure}
+
+The dense linear and product cases all have ratio \(1\).  In these settings,
+each source symbol can change the desired function under some common context,
+so the characteristic graphs become complete and the only valid coloring is
+essentially identity transmission.  The sparse linear case is a useful sanity
+check: only two of five variables are active, so the inactive sources collapse
+to one color each and the ratio is exactly \(2/5=0.4\).
+
+The square-function rows show a different kind of gain.  Over \(\mathbb{F}_5\),
+squaring merges \(1\) with \(4\) and \(2\) with \(3\), leaving three color
+classes per active source.  With one active squared source, the ratio is only
+\(0.1639\); with two active squared sources it doubles to \(0.3277\); with all
+four sources active it rises to \(0.6555\).  This progression is reasonable:
+each additional active source contributes another nonzero color entropy, but
+each active source is still compressed by the algebraic symmetry of squaring.
+For \(q=7\), each active squared source has four residue classes rather than
+three, so the all-source square ratio increases to \(0.6947\).
+
+The non-uniform square case keeps the same graph structure as the uniform
+\(\mathbb{F}_5\) square experiment but changes the source probabilities to
+\((0.60,0.10,0.10,0.10,0.10)\) for each source.  The compression ratio rises
+from \(0.6555\) to \(0.7741\), because the raw source entropy is already lower
+and the color classes are less balanced.  The mixed-power polynomial has only a
+modest gain: most sources still require five colors, while one source merges to
+three colors.  Finally, the correlated diagonal case is intentionally marked as
+\(\CCC\)-fail.  The marginal characteristic graphs have no edges and would
+collapse all symbols, but the joint color class is disconnected and has
+different function values.  This demonstrates why the connectivity check is
+necessary rather than optional.
+
+\subsection{Blocklength Graph Powers}
+
+This experiment uses two single-source base models.  The first is a
+\emph{parity} source: \(X\) uniform on \(\{0,1,2,3\}\) with target
+\(f(x)=x \bmod 2\), whose characteristic graph is complete bipartite with two
+equal color classes over four symbols.  The second is a \emph{square-residue}
+source: \(X\) uniform on \(\mathbb{F}_5\) with target \(f(x)=x^2 \bmod 5\), whose
+characteristic graph has three color classes with masses \((1/5,2/5,2/5)\).  For
+each base graph the OR power \(G^n\) is constructed explicitly for
+\(n\in\{1,2,3\}\) and colored with the same minimum-entropy routine, here
+configured to use exact coloring up to thirty vertices and the MIS heuristic
+(thirty-two restarts, fixed seed) above it.  Consequently the \(n=1,2\) powers
+are colored exactly, while the \(n=3\) powers (64 and 125 vertices) fall back to
+the heuristic, as the ``Coloring'' column of Table~\ref{tab:graph_power}
+records.  The number of vertices grows as \(|V(G)|^n\), so these experiments are
+deliberately small.
+
+\begin{table}[t]
+  \centering
+  \caption{Explicit graph-power experiments.  The entropy rate is
+  \(H(\chi(G^n))/n\).}
+  \label{tab:graph_power}
+  \resizebox{\linewidth}{!}{
+  \begin{tabular}{lrrrrrl}
+    \toprule
+    Base graph & \(n\) & \(|V(G^n)|\) & \(|E(G^n)|\) & \(H(\chi(G^n))\) & Entropy rate & Coloring \\
+    \midrule
+    parity classes over four symbols & 1 & 4 & 4 & 1.0000 & 1.0000 & exact \\
+    parity classes over four symbols & 2 & 16 & 96 & 2.0000 & 1.0000 & exact \\
+    parity classes over four symbols & 3 & 64 & 1792 & 3.0000 & 1.0000 & heuristic \\
+    square residues over five symbols & 1 & 5 & 8 & 1.5219 & 1.5219 & exact \\
+    square residues over five symbols & 2 & 25 & 272 & 3.0439 & 1.5219 & exact \\
+    square residues over five symbols & 3 & 125 & 7448 & 4.5658 & 1.5219 & heuristic \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.9\linewidth]{figures/graph_power_growth.png}
+  \caption{Growth of explicit graph powers.  The graph size grows rapidly with
+  \(n\), even in examples where the entropy rate remains constant.}
+  \label{fig:graph_power_visual}
+\end{figure}
+
+In both graph families, the entropy rate stays constant as \(n\) increases.
+This is expected for these highly symmetric examples: the best block coloring
+is the coordinate-wise product of the single-letter color classes.  The table
+is still valuable because it verifies the implementation of the OR graph power
+and makes the exponential growth clear.  Even for five source symbols, moving
+from \(n=1\) to \(n=3\) increases the graph from \(5\) vertices to \(125\)
+vertices and from \(8\) edges to \(7448\) edges.
+
+\subsection{Finite-Block Slepian-Wolf Binning}
+
+The Slepian-Wolf experiment uses two binary sources drawn from a
+doubly-symmetric joint distribution,
+\[
+P(0,0)=P(1,1)=0.45,\qquad P(0,1)=P(1,0)=0.05,
+\]
+so that \(P(X_1=X_2)=0.9\) and \(P(X_1\ne X_2)=0.1\), with single-letter joint
+entropy
+\[
+H(X_1,X_2)=1.4690\ \text{bits}.
+\]
+The two sources are coded in blocks of length \(n=4\), so each source emits one
+of \(2^4=16\) possible blocks.  Both distributed encoders use balanced
+(round-robin) binning, which spreads the ordered length-four blocks cyclically
+across the available bins, and the receiver performs exact maximum-likelihood
+decoding by enumerating the joint block distribution.  The whole procedure is
+deterministic, so the reported error probabilities are exact rather than
+sampled.  Each row of Table~\ref{tab:sw} fixes a bin-count pair \(B_1/B_2\) with
+induced per-symbol rates \(R_i=(1/n)\log_2 B_i\) and reports the resulting block
+error probability.
+
+\begin{table}[t]
+  \centering
+  \caption{Finite-block Slepian-Wolf binning for correlated binary sources
+  with blocklength \(n=4\).}
+  \label{tab:sw}
+  \begin{tabular}{rrrrrr}
+    \toprule
+    \(B_1/B_2\) & \(R_1\) & \(R_2\) & \(R_1+R_2\) & \(H(X_1,X_2)\) & Error \\
+    \midrule
+    1/16 & 0.0000 & 1.0000 & 1.0000 & 1.4690 & 0.3439 \\
+    2/16 & 0.2500 & 1.0000 & 1.2500 & 1.4690 & 0.2710 \\
+    4/4 & 0.5000 & 0.5000 & 1.0000 & 1.4690 & 0.7975 \\
+    4/16 & 0.5000 & 1.0000 & 1.5000 & 1.4690 & 0.1900 \\
+    8/8 & 0.7500 & 0.7500 & 1.5000 & 1.4690 & 0.5500 \\
+    8/16 & 0.7500 & 1.0000 & 1.7500 & 1.4690 & 0.1000 \\
+    16/16 & 1.0000 & 1.0000 & 2.0000 & 1.4690 & 0.0000 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.9\linewidth]{figures/slepian_wolf_error.png}
+  \caption{Finite-block Slepian-Wolf decoding error as the bin budget changes.
+  The vertical line marks the joint entropy; finite blocklength and bin
+  allocation still affect the exact error substantially.}
+  \label{fig:sw_visual}
+\end{figure}
+
+These results are consistent with finite-block Slepian-Wolf behavior.  When the
+sum rate is below the joint entropy, the error is large.  When the sum rate is
+slightly above the bound, error improves but does not vanish because the block
+length is only four and the binning is explicit finite-block binning rather
+than an asymptotic random code.  The comparison between \(4/16\) and \(8/8\)
+also shows why subset constraints matter: both have the same sum rate \(1.5\),
+but \(4/16\) sends the second source essentially losslessly and performs much
+better, while \(8/8\) spreads the bins symmetrically and leaves more ambiguity.
+The identity setting \(16/16\) sends both length-four binary blocks without
+binning loss and therefore has zero decoding error.
+
+\section{Future Work}
+
+The current implementation now includes explicit finite graph powers and a
+small finite-block Slepian-Wolf code.  To make it a more complete implementation
+of the full theory, the following extensions remain the most important.
+
+\paragraph{Scale blocklength-\(n\) graph-power experiments.}
+The current implementation can explicitly build \(G_{X_i}^n\), but these graphs grow
+exponentially.  The next step is typical-set pruning and \(\epsilon\)-coloring
+support, so experiments can show convergence from chromatic entropy toward
+graph entropy for larger \(n\).
+
+\paragraph{Replace exhaustive Slepian-Wolf decoding with scalable codes.}
+The new Slepian-Wolf layer performs finite-support binning and exact
+maximum-likelihood decoding by enumeration.  This is useful for small-block
+experiments, but larger cases need syndrome, LDPC, polar, or other practical
+distributed source coding constructions.
+
+\paragraph{Support general tree networks.}
+The code currently models the one-stage network where all sources transmit to
+one receiver.  Feizi and M\'edard also analyze general tree networks where
+intermediate nodes may compute.  Implementing intermediate-node characteristic
+graphs would extend the system from the whiteboard star topology to the more
+general network setting.
+
+\paragraph{Benchmark the coloring algorithms.}
+Exact minimum-entropy coloring is exponential and the MIS method is heuristic.
+The implementation would benefit from a benchmark suite comparing exact coloring,
+heuristic coloring, and optional integer-programming formulations on controlled
+graph families.
+
+\paragraph{Separate \(\Fq\) from \(\mathbb{Z}_q\).}
+The implementation performs arithmetic modulo \(q\).  This is a field only when
+\(q\) is prime.  Full finite-field support for prime powers would require a
+finite-field arithmetic layer.
+
+\paragraph{Add visual diagnostics and reproducibility packaging.}
+Useful additions include graph visualizations, color-class plots, generated PDF
+reports, a command-line experiment registry, and continuous integration that
+runs tests plus selected experiments.
+
+\section{Conclusion}
+
+This work successfully translates core ideas from network functional
+compression into executable software.  It builds characteristic graphs from a
+joint PMF and target function, finds entropy-aware colorings, verifies the
+coloring connectivity condition, constructs a decoder, and evaluates
+single-letter rate constraints.  The experiments confirm the main intuition:
+compression gains appear when the target function ignores variables or merges
+source symbols through algebraic structure.  Dense functions over finite fields
+often require identity colorings, while sparse polynomial and squared-source
+functions produce significant reductions in required color entropy.
+
+\begin{thebibliography}{9}
+
+\bibitem{feizi2010}
+S. Feizi and M. M\'edard,
+\newblock ``On Network Functional Compression,''
+\newblock arXiv:1011.5496, 2010.
+
+\bibitem{slepianwolf1973}
+D. Slepian and J. K. Wolf,
+\newblock ``Noiseless coding of correlated information sources,''
+\newblock \emph{IEEE Transactions on Information Theory}, 1973.
+
+\bibitem{orlitskyroche2001}
+A. Orlitsky and J. R. Roche,
+\newblock ``Coding for computing,''
+\newblock \emph{IEEE Transactions on Information Theory}, 2001.
+
+\bibitem{korner1973}
+J. K\"orner,
+\newblock ``Coding of an information source having ambiguous alphabet and the
+entropy of graphs,''
+\newblock in \emph{Transactions of the 6th Prague Conference on Information
+Theory}, 1973.
+
+\bibitem{cardinal2008}
+J. Cardinal, S. Fiorini, and G. Joret,
+\newblock ``Minimum entropy coloring,''
+\newblock \emph{Journal of Combinatorial Optimization}, 2008.
+
+\end{thebibliography}
+
+\end{document}

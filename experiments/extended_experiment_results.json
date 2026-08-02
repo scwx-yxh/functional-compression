@@ -1,0 +1,207 @@
+[
+  {
+    "name": "X1_dense_linear",
+    "q": 5,
+    "m": 4,
+    "support_size": 625,
+    "ccc": true,
+    "error_rate": 0.0,
+    "methods": [
+      "exact",
+      "exact",
+      "exact",
+      "exact"
+    ],
+    "color_counts": [
+      5,
+      5,
+      5,
+      5
+    ],
+    "edges_per_graph": [
+      10,
+      10,
+      10,
+      10
+    ],
+    "source_entropy_bits": 9.2877,
+    "sum_color_entropy_bits": 9.2877,
+    "sum_rate_lower_bound_bits": 9.2877,
+    "compression_ratio": 1.0,
+    "note": "Dense linear function; no algebraic source merging."
+  },
+  {
+    "name": "X2_square_1_active",
+    "q": 5,
+    "m": 4,
+    "support_size": 625,
+    "ccc": true,
+    "error_rate": 0.0,
+    "methods": [
+      "exact",
+      "exact",
+      "exact",
+      "exact"
+    ],
+    "color_counts": [
+      3,
+      1,
+      1,
+      1
+    ],
+    "edges_per_graph": [
+      8,
+      0,
+      0,
+      0
+    ],
+    "source_entropy_bits": 9.2877,
+    "sum_color_entropy_bits": 1.5219,
+    "sum_rate_lower_bound_bits": 1.5219,
+    "compression_ratio": 0.1639,
+    "note": "Only one squared source is relevant."
+  },
+  {
+    "name": "X3_square_2_active",
+    "q": 5,
+    "m": 4,
+    "support_size": 625,
+    "ccc": true,
+    "error_rate": 0.0,
+    "methods": [
+      "exact",
+      "exact",
+      "exact",
+      "exact"
+    ],
+    "color_counts": [
+      3,
+      3,
+      1,
+      1
+    ],
+    "edges_per_graph": [
+      8,
+      8,
+      0,
+      0
+    ],
+    "source_entropy_bits": 9.2877,
+    "sum_color_entropy_bits": 3.0439,
+    "sum_rate_lower_bound_bits": 3.0439,
+    "compression_ratio": 0.3277,
+    "note": "Two relevant squared sources."
+  },
+  {
+    "name": "X4_square_4_active",
+    "q": 5,
+    "m": 4,
+    "support_size": 625,
+    "ccc": true,
+    "error_rate": 0.0,
+    "methods": [
+      "exact",
+      "exact",
+      "exact",
+      "exact"
+    ],
+    "color_counts": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "edges_per_graph": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "source_entropy_bits": 9.2877,
+    "sum_color_entropy_bits": 6.0877,
+    "sum_rate_lower_bound_bits": 6.0877,
+    "compression_ratio": 0.6555,
+    "note": "All sources relevant, but signs merge under squaring."
+  },
+  {
+    "name": "X5_square_skewed",
+    "q": 5,
+    "m": 4,
+    "support_size": 625,
+    "ccc": true,
+    "error_rate": 0.0,
+    "methods": [
+      "exact",
+      "exact",
+      "exact",
+      "exact"
+    ],
+    "color_counts": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "edges_per_graph": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "source_entropy_bits": 7.0838,
+    "sum_color_entropy_bits": 5.4838,
+    "sum_rate_lower_bound_bits": 5.4838,
+    "compression_ratio": 0.7741,
+    "note": "Same square function with skewed independent sources."
+  },
+  {
+    "name": "X6_square_q11_exact",
+    "q": 11,
+    "m": 2,
+    "support_size": 121,
+    "ccc": true,
+    "error_rate": 0.0,
+    "methods": [
+      "exact",
+      "exact"
+    ],
+    "color_counts": [
+      6,
+      6
+    ],
+    "edges_per_graph": [
+      50,
+      50
+    ],
+    "source_entropy_bits": 6.9189,
+    "sum_color_entropy_bits": 5.1007,
+    "sum_rate_lower_bound_bits": 5.1007,
+    "compression_ratio": 0.7372,
+    "note": "Exact coloring remains enabled at eleven vertices."
+  },
+  {
+    "name": "X7_square_q13_heuristic",
+    "q": 13,
+    "m": 2,
+    "support_size": 169,
+    "ccc": true,
+    "error_rate": 0.0,
+    "methods": [
+      "heuristic_mis",
+      "heuristic_mis"
+    ],
+    "color_counts": [
+      7,
+      7
+    ],
+    "edges_per_graph": [
+      72,
+      72
+    ],
+    "source_entropy_bits": 7.4009,
+    "sum_color_entropy_bits": 5.5547,
+    "sum_rate_lower_bound_bits": 5.5547,
+    "compression_ratio": 0.7505,
+    "note": "Automatic switch to MIS heuristic above twelve vertices."
+  }
+]

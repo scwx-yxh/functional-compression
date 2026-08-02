@@ -1,0 +1,32 @@
+Deck plan
+
+Mode: create/regenerate, because the PPTX was not present in the project output directory.
+
+Destination:
+- Final PPTX: outputs/manual-20260614-nfc/presentations/network-functional-compression/output/network-functional-compression-project.pptx
+- Existing requested deliverables retained: speaker script and cue sheet.
+
+Style:
+- Light theme on every slide.
+- Background: #F8FAFC.
+- Cards: #FFFFFF with #D9E2EC or pale blue borders.
+- Primary text: #122033.
+- Muted text: #52616B.
+- Accent: #2563EB; success accent: #059669; warning accent: #D97706.
+- Typeface: Aptos Display for titles, Aptos for body and labels.
+
+Slide list:
+1. Opening: project thesis and headline metrics.
+2. Classical modulo-2 source example with X1 parity classes.
+3. Characteristic graph intuition and F5 square classes.
+4. End-to-end architecture pipeline.
+5. Implementation structure and modules.
+6. Result summary: retained entropy ratio.
+7. Why the square function compresses.
+8. C.C.C. correctness failure and validation.
+9. Graph powers and scalability.
+10. Expanded finite-block coding explanation: block, bin, ML decode, collision, then same-rate allocation result.
+11. Conclusion and next steps.
+
+QA notes:
+- Shape-drawn bars are used for slides 6 and 10 to keep labels, callouts, and exact metric annotations editable and aligned with the explanatory card layout.

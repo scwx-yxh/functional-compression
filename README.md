@@ -38,6 +38,18 @@ The code focuses on finite-alphabet, one-stage practical workflows.
 - `linear_mod_q`, `product_mod_q`, `polynomial_mod_q`
 - `run_functional_compression` (end-to-end: build `G_Xi`, color, check C.C.C., decode `f`)
 
+7. Blocklength-n graph powers
+- `graph_power`: builds the OR power \(G^n\) used in characteristic-graph coding.
+- `iid_sequence_pmf` and `iid_block_joint_pmf`: build IID sequence/block PMFs.
+- `make_block_function`: lifts a single-letter target function to length-\(n\) source blocks.
+- `color_graph_power`: builds and colors \(G^n\), reporting entropy per source symbol.
+
+8. Finite-blocklength Slepian-Wolf coding
+- `build_slepian_wolf_code`: distributed binning encoders plus maximum-likelihood decoder.
+- `build_color_slepian_wolf_code`: Slepian-Wolf code for color random variables induced by graph colorings.
+- `exact_slepian_wolf_error_rate`: exact block error probability by finite support enumeration.
+- `FunctionalCodec.encode_sequence` / `decode_sequence`: bridge graph-color blocks to decoded function blocks.
+
 ## Project layout
 
 - `network_functional_compression/graph.py`: graph data structure
@@ -48,10 +60,13 @@ The code focuses on finite-alphabet, one-stage practical workflows.
 - `network_functional_compression/codec.py`
 - `network_functional_compression/rates.py`
 - `network_functional_compression/finite_field.py`
+- `network_functional_compression/blocklength.py`
+- `network_functional_compression/slepian_wolf.py`
 - `network_functional_compression/pipeline.py`
 - `examples/parity_demo.py`: parity example from the paper
 - `examples/ccc_failure_demo.py`: explicit C.C.C. failure construction
 - `examples/whiteboard_functional_compression.py`: linear/product/polynomial over `F_q`
+- `examples/block_slepian_wolf_demo.py`: graph powers and finite-block Slepian-Wolf binning
 
 ## Quick start
 
@@ -71,6 +86,12 @@ Run the whiteboard finite-field workflow:
 
 ```powershell
 python examples/whiteboard_functional_compression.py
+```
+
+Run the block graph-power and Slepian-Wolf demo:
+
+```powershell
+python examples/block_slepian_wolf_demo.py
 ```
 
 Custom example (Command Prompt style):
@@ -100,6 +121,8 @@ python -m pytest tests
 
 ## Notes and scope
 
-- This code is a practical finite-alphabet implementation for `n=1` symbols (single-letter workflows).
-- The exact asymptotic \(n \to \infty\) construction over \(G_{X_i}^n\), epsilon-colorings, and full Slepian-Wolf code construction are out of scope here.
+- The main functional-compression pipeline remains a practical finite-alphabet, one-stage workflow; explicit small-block helpers are available for finite \(n\).
+- Blocklength helpers now build explicit finite \(G_{X_i}^n\) graph powers and IID block PMFs. These are intended for small \(n\), since graph powers grow exponentially.
+- The Slepian-Wolf layer is a finite-support binning + maximum-likelihood decoder. It is useful for experiments and exact small-block error calculations, but it is not an industrial-strength long-block code.
+- Epsilon-colorings, typical-set pruning, and asymptotic \(n \to \infty\) code constructions remain future extensions.
 - The provided heuristic follows the paper's stated intuition (MIS-driven class extraction) but does not guarantee global optimum (the minimum-entropy coloring problem is NP-hard in general).

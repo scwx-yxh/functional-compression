@@ -2,11 +2,17 @@ from network_functional_compression import (
     PolynomialTerm,
     build_all_characteristic_graphs,
     build_color_partitions,
+    build_color_slepian_wolf_code,
     build_functional_codec,
     build_inference_function,
+    build_slepian_wolf_code,
     check_coloring_connectivity_condition,
     exact_error_rate,
+    exact_slepian_wolf_error_rate,
+    graph_power,
+    iid_block_joint_pmf,
     linear_mod_q,
+    make_block_function,
     minimum_entropy_coloring,
     polynomial_mod_q,
     product_mod_q,
@@ -139,3 +145,67 @@ def test_color_partitions_and_inference_function():
 
     infer_safe = codec.inference_function(strict=False, default=-1)
     assert infer_safe((99, 99)) == -1
+
+
+def test_graph_power_uses_or_product_edges():
+    graph = build_all_characteristic_graphs(
+        {(x1, x2): 1.0 / 8.0 for x1 in [0, 1, 2, 3] for x2 in [0, 1]},
+        parity,
+    )[0]
+
+    powered = graph_power(graph, blocklength=2)
+    assert len(powered.vertices) == 16
+    assert powered.has_edge((0, 0), (1, 0))
+    assert powered.has_edge((0, 0), (0, 1))
+    assert not powered.has_edge((0, 2), (2, 0))
+
+
+def test_iid_block_joint_pmf_and_block_function():
+    joint_pmf = {(0, 0): 0.5, (1, 1): 0.5}
+    block_pmf = iid_block_joint_pmf(joint_pmf, blocklength=2)
+    assert len(block_pmf) == 4
+    assert block_pmf[((0, 1), (0, 1))] == 0.25
+
+    block_parity = make_block_function(parity)
+    assert block_parity((0, 1, 1), (1, 1, 0)) == (1, 0, 1)
+
+
+def test_slepian_wolf_recovers_correlated_blocks():
+    joint_pmf = {(0, 0): 0.5, (1, 1): 0.5}
+    code = build_slepian_wolf_code(
+        joint_pmf,
+        blocklength=3,
+        bin_counts=(1, 8),
+        binning="balanced",
+    )
+
+    source_blocks = ((0, 1, 0), (0, 1, 0))
+    bins = code.encode(source_blocks)
+    assert bins[0] == 0
+    assert code.decode(bins) == source_blocks
+    assert code.rates_bits_per_symbol == (0.0, 1.0)
+    assert exact_slepian_wolf_error_rate(code) == 0.0
+
+
+def test_functional_codec_with_color_slepian_wolf_blocks():
+    joint_pmf = {(x1, x2): 1.0 / 8.0 for x1 in [0, 1, 2, 3] for x2 in [0, 1]}
+    graphs = build_all_characteristic_graphs(joint_pmf, parity)
+    colorings = []
+    for idx, graph in enumerate(graphs):
+        marginal = single_source_marginal(joint_pmf, idx)
+        colorings.append(minimum_entropy_coloring(graph, marginal).coloring)
+
+    codec = build_functional_codec(joint_pmf, colorings, parity)
+    sw_code = build_color_slepian_wolf_code(
+        joint_pmf,
+        colorings,
+        blocklength=2,
+        bin_counts=(4, 4),
+        binning="balanced",
+    )
+
+    source_blocks = ((0, 1), (1, 0))
+    color_blocks = codec.encode_sequence(source_blocks)
+    decoded_color_blocks = sw_code.decode(sw_code.encode(color_blocks))
+    assert decoded_color_blocks == color_blocks
+    assert codec.decode_sequence(decoded_color_blocks) == (1, 1)

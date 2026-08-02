@@ -30,7 +30,22 @@ Given all source colorings, the joint coloring classes are tested against C.C.C.
    - explicit inference rule builder \(g(c_1,\dots,c_M)\to f\) (`build_inference_function`)
 5. Rate-bound evaluation: [network_functional_compression/rates.py]
 6. Finite-field modeling over \(\mathbb{F}_q\): [network_functional_compression/finite_field.py]
-7. End-to-end pipeline wrapper: [network_functional_compression/pipeline.py]
+7. Blocklength-\(n\) graph powers and IID block PMFs: [network_functional_compression/blocklength.py]
+8. Finite-block Slepian-Wolf binning and ML decoding: [network_functional_compression/slepian_wolf.py]
+9. End-to-end pipeline wrapper: [network_functional_compression/pipeline.py]
+
+## 3.1 Implementation Mechanics
+The project represents every object explicitly over finite support.
+
+1. PMFs are Python dictionaries from source tuples to probabilities. `normalize_pmf` drops zero-probability entries and rescales the rest, which is important because graph edges and C.C.C. depend only on positive-probability support.
+2. Characteristic graph construction scans each positive-probability source tuple, removes one coordinate to form a context, records the function value produced by each symbol in that context, and adds an edge whenever two symbols produce different function values under the same context.
+3. Exact coloring uses branch-and-bound. It orders vertices by degree/probability, tries feasible existing color classes before opening a new class, tracks color masses, and prunes branches whose optimistic entropy lower bound cannot beat the best coloring found.
+4. Heuristic coloring repeatedly extracts high-weight independent sets. The greedy score is roughly probability divided by local degree, with random restarts to explore different independent sets.
+5. C.C.C. groups all positive-probability source tuples by joint color signature. Inside each group it builds connected components using Hamming-distance-one moves. A group passes only if each component has one function value and disconnected components agree.
+6. The functional codec builds a lookup table from color tuples to function values. If the same color tuple maps to two function values, the decoder is ambiguous and construction fails.
+7. Rate evaluation first pushes the source PMF through the color maps to get \(p(c_1,\ldots,c_M)\). It then computes every subset constraint as \(H(C_S\mid C_{S^c})=H(C_1,\ldots,C_M)-H(C_{S^c})\).
+8. Blocklength support builds the OR graph power \(G^n\): two length-\(n\) sequences are adjacent if any coordinate pair is adjacent in the base graph. IID block PMFs multiply single-letter probabilities across time.
+9. The Slepian-Wolf layer maps each length-\(n\) source/color sequence to a bin index. The receiver gets only the bin tuple and performs maximum-likelihood decoding over all positive-probability joint blocks consistent with those bins. Exact block error is computed by enumerating the same finite support.
 
 ## 4. Finite-Field Polynomial Model (Whiteboard Form)
 The polynomial mode supports:
@@ -65,9 +80,13 @@ Unit tests in [tests/test_core.py] validate:
 1. parity pipeline correctness,
 2. C.C.C. failure detection,
 3. finite-field linear/product/polynomial builders,
-4. whiteboard-style pipeline execution.
+4. whiteboard-style pipeline execution,
+5. blocklength graph-power construction,
+6. IID block PMF/function lifting,
+7. finite-block Slepian-Wolf recovery,
+8. functional color blocks passed through Slepian-Wolf bins.
 
-Current result: all tests pass (`4 passed`).
+Current result: all tests pass (`9 passed`).
 
 ## 7. Experimental Results
 An experiment suite was added in [experiments/run_experiments.py], with outputs recorded in:
@@ -103,7 +122,7 @@ Key observations:
 4. C.C.C. failure is explicitly reproducible (E8), validating ambiguity detection logic.
 
 ## 8. Scope and Limitations
-This implementation targets finite-alphabet, single-letter practical analysis (\(n=1\)). It does not include full asymptotic block coding (\(G_{X_i}^n\), \(\epsilon\)-colorings, full Slepian-Wolf implementation). The heuristic coloring method is not globally optimal in general NP-hard instances.
+This implementation targets finite-alphabet practical analysis. It now includes explicit finite \(G_{X_i}^n\) graph powers and finite-block Slepian-Wolf binning with exact ML decoding for small supports. Full asymptotic typical-set coding, scalable long-block Slepian-Wolf constructions, and \(\epsilon\)-coloring workflows remain future work. The heuristic coloring method is not globally optimal in general NP-hard instances.
 
 ## 9. Conclusion
 The project successfully converts core network functional compression theory into a concise, extensible, and validated software artifact, with strong support for subset-based finite-field polynomial objectives aligned with the target whiteboard formulation.

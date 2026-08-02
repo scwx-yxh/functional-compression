@@ -1,0 +1,279 @@
+{
+  "functional": [
+    {
+      "name": "dense linear q3",
+      "family": "dense",
+      "q": 3,
+      "m": 3,
+      "support_size": 27,
+      "status": "valid",
+      "source_entropy_bits": 4.7549,
+      "color_entropy_bits": 4.7549,
+      "ratio": 1.0,
+      "color_counts": "3/3/3",
+      "edges": "3/3/3",
+      "note": "Small dense baseline."
+    },
+    {
+      "name": "dense linear q5",
+      "family": "dense",
+      "q": 5,
+      "m": 4,
+      "support_size": 625,
+      "status": "valid",
+      "source_entropy_bits": 9.2877,
+      "color_entropy_bits": 9.2877,
+      "ratio": 1.0,
+      "color_counts": "5/5/5/5",
+      "edges": "10/10/10/10",
+      "note": "All sources active."
+    },
+    {
+      "name": "dense product q7",
+      "family": "dense",
+      "q": 7,
+      "m": 3,
+      "support_size": 343,
+      "status": "valid",
+      "source_entropy_bits": 8.4221,
+      "color_entropy_bits": 8.4221,
+      "ratio": 1.0,
+      "color_counts": "7/7/7",
+      "edges": "21/21/21",
+      "note": "Larger field product."
+    },
+    {
+      "name": "sparse linear 2 of 5",
+      "family": "sparse",
+      "q": 5,
+      "m": 5,
+      "support_size": 3125,
+      "status": "valid",
+      "source_entropy_bits": 11.6096,
+      "color_entropy_bits": 4.6439,
+      "ratio": 0.4,
+      "color_counts": "5/5/1/1/1",
+      "edges": "10/10/0/0/0",
+      "note": "Three inactive sources."
+    },
+    {
+      "name": "square 1 of 4",
+      "family": "symmetry",
+      "q": 5,
+      "m": 4,
+      "support_size": 625,
+      "status": "valid",
+      "source_entropy_bits": 9.2877,
+      "color_entropy_bits": 1.5219,
+      "ratio": 0.1639,
+      "color_counts": "3/1/1/1",
+      "edges": "8/0/0/0",
+      "note": "One active squared source."
+    },
+    {
+      "name": "square 2 of 4",
+      "family": "symmetry",
+      "q": 5,
+      "m": 4,
+      "support_size": 625,
+      "status": "valid",
+      "source_entropy_bits": 9.2877,
+      "color_entropy_bits": 3.0439,
+      "ratio": 0.3277,
+      "color_counts": "3/3/1/1",
+      "edges": "8/8/0/0",
+      "note": "Two active squared sources."
+    },
+    {
+      "name": "square 4 of 4",
+      "family": "symmetry",
+      "q": 5,
+      "m": 4,
+      "support_size": 625,
+      "status": "valid",
+      "source_entropy_bits": 9.2877,
+      "color_entropy_bits": 6.0877,
+      "ratio": 0.6555,
+      "color_counts": "3/3/3/3",
+      "edges": "8/8/8/8",
+      "note": "All sources active with sign merging."
+    },
+    {
+      "name": "square q7",
+      "family": "symmetry",
+      "q": 7,
+      "m": 4,
+      "support_size": 2401,
+      "status": "valid",
+      "source_entropy_bits": 11.2294,
+      "color_entropy_bits": 7.8008,
+      "ratio": 0.6947,
+      "color_counts": "4/4/4/4",
+      "edges": "18/18/18/18",
+      "note": "Four square-residue color classes per source."
+    },
+    {
+      "name": "square skewed",
+      "family": "nonuniform",
+      "q": 5,
+      "m": 4,
+      "support_size": 625,
+      "status": "valid",
+      "source_entropy_bits": 7.0838,
+      "color_entropy_bits": 5.4838,
+      "ratio": 0.7741,
+      "color_counts": "3/3/3/3",
+      "edges": "8/8/8/8",
+      "note": "Same graph as square 4 of 4 with skewed PMF."
+    },
+    {
+      "name": "mixed powers",
+      "family": "polynomial",
+      "q": 5,
+      "m": 4,
+      "support_size": 625,
+      "status": "valid",
+      "source_entropy_bits": 9.2877,
+      "color_entropy_bits": 8.4877,
+      "ratio": 0.9139,
+      "color_counts": "5/5/5/3",
+      "edges": "10/10/10/8",
+      "note": "Nonlinear term structure from the whiteboard model."
+    },
+    {
+      "name": "correlated diagonal",
+      "family": "ccc check",
+      "q": 5,
+      "m": 2,
+      "support_size": 5,
+      "status": "ccc-fail",
+      "source_entropy_bits": 2.3219,
+      "color_entropy_bits": 0.0,
+      "ratio": 0.0,
+      "color_counts": "1/1",
+      "edges": "0/0",
+      "note": "Disconnected joint color class is rejected."
+    }
+  ],
+  "graph_power": [
+    {
+      "case": "parity classes over four symbols",
+      "n": 1,
+      "vertices": 4,
+      "edges": 4,
+      "method": "exact",
+      "entropy_bits": 1.0,
+      "entropy_rate_bits": 1.0
+    },
+    {
+      "case": "parity classes over four symbols",
+      "n": 2,
+      "vertices": 16,
+      "edges": 96,
+      "method": "exact",
+      "entropy_bits": 2.0,
+      "entropy_rate_bits": 1.0
+    },
+    {
+      "case": "parity classes over four symbols",
+      "n": 3,
+      "vertices": 64,
+      "edges": 1792,
+      "method": "heuristic_mis",
+      "entropy_bits": 3.0,
+      "entropy_rate_bits": 1.0
+    },
+    {
+      "case": "square residues over five symbols",
+      "n": 1,
+      "vertices": 5,
+      "edges": 8,
+      "method": "exact",
+      "entropy_bits": 1.5219,
+      "entropy_rate_bits": 1.5219
+    },
+    {
+      "case": "square residues over five symbols",
+      "n": 2,
+      "vertices": 25,
+      "edges": 272,
+      "method": "exact",
+      "entropy_bits": 3.0439,
+      "entropy_rate_bits": 1.5219
+    },
+    {
+      "case": "square residues over five symbols",
+      "n": 3,
+      "vertices": 125,
+      "edges": 7448,
+      "method": "heuristic_mis",
+      "entropy_bits": 4.5658,
+      "entropy_rate_bits": 1.5219
+    }
+  ],
+  "slepian_wolf": [
+    {
+      "n": 4,
+      "bin_counts": "1/16",
+      "r1": 0.0,
+      "r2": 1.0,
+      "sum_rate": 1.0,
+      "joint_entropy": 1.469,
+      "error_rate": 0.3439
+    },
+    {
+      "n": 4,
+      "bin_counts": "2/16",
+      "r1": 0.25,
+      "r2": 1.0,
+      "sum_rate": 1.25,
+      "joint_entropy": 1.469,
+      "error_rate": 0.271
+    },
+    {
+      "n": 4,
+      "bin_counts": "4/4",
+      "r1": 0.5,
+      "r2": 0.5,
+      "sum_rate": 1.0,
+      "joint_entropy": 1.469,
+      "error_rate": 0.7975
+    },
+    {
+      "n": 4,
+      "bin_counts": "4/16",
+      "r1": 0.5,
+      "r2": 1.0,
+      "sum_rate": 1.5,
+      "joint_entropy": 1.469,
+      "error_rate": 0.19
+    },
+    {
+      "n": 4,
+      "bin_counts": "8/8",
+      "r1": 0.75,
+      "r2": 0.75,
+      "sum_rate": 1.5,
+      "joint_entropy": 1.469,
+      "error_rate": 0.55
+    },
+    {
+      "n": 4,
+      "bin_counts": "8/16",
+      "r1": 0.75,
+      "r2": 1.0,
+      "sum_rate": 1.75,
+      "joint_entropy": 1.469,
+      "error_rate": 0.1
+    },
+    {
+      "n": 4,
+      "bin_counts": "16/16",
+      "r1": 1.0,
+      "r2": 1.0,
+      "sum_rate": 2.0,
+      "joint_entropy": 1.469,
+      "error_rate": 0.0
+    }
+  ]
+}
